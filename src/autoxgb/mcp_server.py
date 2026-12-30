@@ -63,11 +63,16 @@ tuning is the default. Purged k-fold tuning can train on later rows. Metrics est
 performance on held-out data. Never present model output as investment advice.
 A model fitted in a governed experiment keeps its out-of-time holdout sealed here too:
 compare_models on sealed rows returns ok=false with error.code HOLDOUT_SEALED, and
-predict, check_stability and explain_model on those rows are recorded in its ledger.
+predict, check_stability, explain_model and adverse_action_reasons on those rows are
+recorded in its ledger.
 """
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
+# Scoring/explanation tools carry readOnlyHint=False because they append
+# holdout_scored audit entries for governed models, while staying in the HTTP
+# ``read`` scope so read-only MCP tokens match REST ``POST /api/models/{id}/predict``.
+READ_SCOPE_TOOLS: frozenset[str] = frozenset({"predict", "explain_model", "adverse_action_reasons"})
 
 
 @dataclass
@@ -340,7 +345,7 @@ def create_server(
         """Return saved model evidence and fields requiring institution input."""
         return ws.inventory(model_id)
 
-    @mcp.tool(annotations=READ_ONLY)
+    @mcp.tool(annotations=WRITES)
     @_log_tool
     def predict(
         model_id: str,
@@ -392,7 +397,7 @@ def create_server(
         No outcome column is required."""
         return ws.monitor(model_id, path)
 
-    @mcp.tool(annotations=READ_ONLY)
+    @mcp.tool(annotations=WRITES)
     @_log_tool
     def explain_model(
         model_id: str,
@@ -405,7 +410,7 @@ def create_server(
         for a single-row breakdown (base value + top contributions)."""
         return ws.explain(model_id, data_path=path, top_k=top_k, row_index=row_index)
 
-    @mcp.tool(annotations=READ_ONLY)
+    @mcp.tool(annotations=WRITES)
     @_log_tool
     def adverse_action_reasons(
         model_id: str,
@@ -515,7 +520,7 @@ def http_app(mcp: Any, kind: str = "streamable-http", tokens: Any = None) -> Any
         app = factory()
     if tokens is None:
         return app
-    return MCPTokenGuard(app, tokens, mcp_tool_scope(mcp))
+    return MCPTokenGuard(app, tokens, mcp_tool_scope(mcp, read_tools=READ_SCOPE_TOOLS))
 
 
 def main(

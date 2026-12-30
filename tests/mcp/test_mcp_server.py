@@ -793,3 +793,40 @@ def test_profile_treats_high_cardinality_numeric_target_as_regression(tmp_path):
     assert profile["target"]["suggested_task"] == "regression"
     assert profile["target"]["mean"] == pytest.approx(12.0)
     assert profile["target"]["std"] == pytest.approx(pd.Series(values).std())
+
+
+def test_tool_annotations_mark_scoring_tools_as_writes(tmp_path):
+    server = create_server(Workspace(tmp_path / "ws"))
+
+    async def run():
+        async with in_memory_client(server) as client:
+            by_name = {
+                t.name: bool(getattr(t.annotations, "readOnlyHint", False))
+                for t in (await client.list_tools()).tools
+            }
+            read_only = {
+                "profile_dataset",
+                "list_domain_templates",
+                "get_job",
+                "list_jobs",
+                "list_models",
+                "get_model",
+                "inventory",
+            }
+            writes = {
+                "train_model",
+                "cancel_job",
+                "predict",
+                "compare_models",
+                "check_stability",
+                "explain_model",
+                "adverse_action_reasons",
+                "generate_model_card",
+            }
+            assert set(by_name) == read_only | writes
+            for name in read_only:
+                assert by_name[name] is True, name
+            for name in writes:
+                assert by_name[name] is False, name
+
+    anyio.run(run)

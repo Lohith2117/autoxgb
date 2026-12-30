@@ -20,11 +20,20 @@ It is built on the official MCP Python SDK and works with SDK 1.x (`FastMCP`) an
 | `cancel_job(job_id)` | write | Request cancellation and return the current job status |
 | `list_models()` | read | Models in the workspace with task, target, validation strategy and holdout metrics |
 | `get_model(model_id)` | read | Full record: train/holdout periods, fold boundaries, per-fold metrics, best hyperparameters, SHAP importance, input columns |
-| `predict(model_id, path? \| records?, max_rows?, id_columns?)` | read | Predictions (and class probabilities) for a file or inline records. With `id_columns`, `records` pairs each prediction with those columns of its input row |
-| `explain_model(model_id, path?, top_k?, row_index?)` | read | Global mean \|SHAP\| importance; with `row_index`, a single-row breakdown |
-| `compare_models(champion, challenger, path, target, time_column?, benchmark_train?)` | read | [Compare two workspace model IDs](model-risk.md#comparing-two-binary-models) on one labelled holdout, with paired intervals and alert counts |
-| `check_stability(model_id, path)` | read | Score and numeric feature [PSI](cli-reference.md#autoxgb-monitor-model-data) for all current rows, with a Markdown report. No target required. |
+| `inventory(model_id)` | read | Saved model evidence and fields requiring institution input |
+| `predict(model_id, path? \| records?, max_rows?, id_columns?)` | write | Predictions (and class probabilities) for a file or inline records. With `id_columns`, `records` pairs each prediction with those columns of its input row |
+| `explain_model(model_id, path?, top_k?, row_index?)` | write | Global mean \|SHAP\| importance; with `row_index`, a single-row breakdown |
+| `adverse_action_reasons(model_id, path, max_reasons?, codes?)` | write | Principal adverse-action reasons per row folded back to input columns, optionally mapped through a YAML/CSV reason-code table |
+| `compare_models(champion, challenger, path, target, time_column?, benchmark_train?)` | write | [Compare two workspace model IDs](model-risk.md#comparing-two-binary-models) on one labelled holdout, with paired intervals and alert counts |
+| `check_stability(model_id, path)` | write | Score and numeric feature [PSI](cli-reference.md#autoxgb-monitor-model-data) for all current rows, with a Markdown report. No target required. |
 | `generate_model_card(model_id, intended_use?, limitations?)` | write | Markdown model card saved next to the model |
+
+`predict`, `explain_model`, `adverse_action_reasons`, `check_stability`, and
+`compare_models` carry `readOnlyHint: false` because scoring or explaining a
+governed model on rows in its out-of-time holdout appends a ledger entry (and
+`check_stability` / `compare_models` also save inventory records). For HTTP
+bearer-token auth, `predict`, `explain_model`, and `adverse_action_reasons`
+stay in the `read` scope (matching REST `POST /api/models/{id}/predict`).
 
 Resources: `autoxgb://models` (JSON) and `autoxgb://models/{model_id}/card` (Markdown).
 Prompt: `walk_forward_study(path, target, time_column)`.

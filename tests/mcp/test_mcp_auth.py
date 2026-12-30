@@ -95,6 +95,12 @@ def test_auth_on(server):
         r = client.post("/mcp", json=call, headers=reader)
         assert r.status_code == 403
         assert 'scope="train"' in r.headers["www-authenticate"]
+        # Scoring/explanation tools declare readOnlyHint=False for governed audit
+        # logging but remain in the read scope (matching REST /predict).
+        for name in ("predict", "explain_model", "adverse_action_reasons"):
+            scoring_call = _rpc("tools/call", {"name": name, "arguments": {"model_id": "nope"}})
+            r = client.post("/mcp", json=scoring_call, headers=reader)
+            assert r.status_code == 200, (name, r.text)
         # Batched calls are checked one by one.
         r = client.post(
             "/mcp",
