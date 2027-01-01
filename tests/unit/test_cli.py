@@ -335,6 +335,13 @@ def test_forecast_rejects_non_positive_horizon_and_steps(tmp_path, monkeypatch, 
     result = runner.invoke(app, ["forecast", str(data), "date", "sales", flag, str(value)])
     assert result.exit_code == 2
 
+def test_forecast_rejects_unknown_frequency(tmp_path):
+    data = tmp_path / "sales.csv"
+    data.write_text("date,sales\n2026-01-01,10\n2026-01-02,12\n")
+
+    result = runner.invoke(app, ["forecast", str(data), "date", "sales", "--frequency", "monthly"])
+    assert result.exit_code != 0
+    assert "monthly" in result.output
 
 def test_train_accepts_uppercase_csv_suffix(tmp_path):
     dataset = tmp_path / "DATA.CSV"
