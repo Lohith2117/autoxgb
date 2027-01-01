@@ -342,6 +342,8 @@ def test_forecast_rejects_unknown_frequency(tmp_path):
 
     result = runner.invoke(app, ["forecast", str(data), "date", "sales", "--frequency", "monthly"])
     assert result.exit_code != 0
+    assert isinstance(result.exception, SystemExit)
+    assert "frequency must be a pandas frequency alias" in result.output
     assert "monthly" in result.output
 
 

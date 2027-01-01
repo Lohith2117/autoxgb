@@ -309,7 +309,6 @@ class TemporalForecaster:
         The frequency is inferred from the most recent observations (so weekly
         data dated on Fridays stays on Fridays); `self.frequency` is the fallback.
         """
-
         inferred = None
         if len(history) >= 3:
             try:
